@@ -258,8 +258,8 @@ footer a { color: var(--accent); }
       <li>Letting go assumes the repaid cash really is lent out again at the margin you enter, and that this new lending would not have happened anyway. If you are limited by demand or by credit appetite rather than by funding, the value of letting go is lower: closer to 0 margin.</li>
       <li>Rules: since the Lexitor ruling (2019) early repayment reduces all costs, upfront fees included. Compensation has been capped since 2008 (Directive 2008/48/EC, Art. 16), fixed rate only, and national rules add conditions on when it applies, for example in Latvia and Lithuania. CCD II (Directive (EU) 2023/2225) codifies this for new contracts from 20 November 2026; existing contracts generally stay under the old rules.</li>
       <li>Both sides are net present values (NPV): every monthly amount is discounted to today at your discount rate. The balance itself comes back in both cases, so only what differs is counted: margin, loss, fees, compensation and the offer. When market rates move, the margin on new loans and your funding cost move too: rerun the decision.</li>
-      <li>Break-even offer: the value of keeping before any offer, minus the value of letting go. Any offer costing more than this loses money. It is a ceiling: the best offer is usually lower, the one that keeps the most expected value.</li>
-      <li>Across customers: real leavers who accept add the gap between keeping and letting go. Customers who would have stayed anyway take the offer too, so their share costs the full offer.</li>
+      <li>Break-even offer: the value of keeping before any offer, minus the value of letting go. Any offer costing more than this loses money. It is a ceiling: the best offer is usually lower, the one that keeps the most expected value. The largest rate cut that still pays leaves room for any fee waiver you enter. If the two values differ by less than the gap you set as worth acting on, the verdict is "too close to call".</li>
+      <li>Across customers: real leavers who accept add the gap between keeping and letting go. Customers who would have stayed anyway take the offer too, so their share costs the full offer, plus the credit decision if the offer is a refinancing.</li>
       <li>The commission write-off is shown only in the P&amp;L view: in cash terms it is already spent.</li>
     </ol>
   </details>
@@ -267,7 +267,7 @@ footer a { color: var(--accent); }
   <footer>
     <span>One possible approach, kept simple on purpose. A full solution runs a decision engine across the whole lifecycle, not only at the payoff request: it makes the better-economics offer before the customer starts looking elsewhere. Portfolio modelling, segment models, live pricing and channel design complete it.</span>
     <span>Example values are illustrative, not data from any lender. Not financial or legal advice.</span>
-    <span>R · Contract lifecycle and retention · v1.1, November 2026 · <a href="Early_Repayment_Signal_or_Event.pdf">Read the framework (PDF)</a> · <a href="https://github.com/usmanov3r-cell/keep-or-let-go">Source</a></span>
+    <span>R · Contract lifecycle and retention · v1.2, December 2026 · <a href="Early_Repayment_Signal_or_Event.pdf">Read the framework (PDF)</a> · <a href="https://github.com/usmanov3r-cell/keep-or-let-go">Source</a></span>
   </footer>
 </div>
 
@@ -306,7 +306,9 @@ footer a { color: var(--accent); }
     commission: { label: 'Unearned commission written off', unit: '€ P&L', min: 0, step: 10, def: 300, where: 'more', group: 'Letting go',
                 tip: 'Dealer or platform commission not yet amortised. It is written off on payoff: shown only in the P&L view, because in cash terms it is already spent.' },
     disc:     { label: 'Discount rate', unit: '% a year', min: 0, step: 0.1, def: 8, where: 'more', group: 'Money over time',
-                tip: 'Used to bring future amounts back to today. Your cost of capital or hurdle rate.' }
+                tip: 'Used to bring future amounts back to today. Your cost of capital or hurdle rate.' },
+    minact:   { label: 'Smallest gap worth acting on', unit: '€', min: 0, step: 10, def: 50, where: 'more', group: 'Decision',
+                tip: 'If keeping and letting go differ by less than this, the choice hardly matters: end the contract, keep the relationship, and spend the effort where the gap is bigger.' }
   };
   var ids = Object.keys(F);
 
@@ -315,8 +317,8 @@ footer a { color: var(--accent); }
       story: '<b>A typical instalment loan.</b> A modest rate cut keeps a profitable customer, and still pays across the group.' },
     { key: 'shopper', name: 'Rate shopper', set: { bal: 6000, months: 48, rate: 18, funding: 5, loss: 3, cut: 3, upfront: 150, orig: 60, commission: 0, stay: 20, accept: 50 },
       story: '<b>A good payer found a cheaper rate.</b> High margin and plenty of term left: a bigger rate cut still pays.' },
-    { key: 'car', name: 'Car loan + commission', set: { bal: 15000, months: 48, rate: 8, funding: 5, loss: 1, cut: 1, reinvest: 4, upfront: 250, orig: 72, commission: 600 },
-      story: '<b>Thin margin, big write-off.</b> In cash terms letting go wins, but the P&amp;L takes the commission write-off in the month the customer leaves.' },
+    { key: 'car', name: 'Thin-margin car loan', set: { bal: 15000, months: 48, rate: 8, funding: 5, loss: 1, cut: 1, reinvest: 4, upfront: 250, orig: 72, commission: 600 },
+      story: '<b>Thin margin, big write-off.</b> Not the car loan in the framework: here the rate is only 8%. In cash terms letting go wins, but the P&amp;L takes the €600 commission write-off in the month the customer leaves.' },
     { key: 'risky', name: 'Risky, low margin', set: { bal: 4000, months: 24, rate: 14, funding: 5, loss: 12, cut: 2, upfront: 100, orig: 36, commission: 0 },
       story: '<b>Let go: the risk leaves too.</b> Expected loss eats the margin. Any offer only buys more risk.' },
     { key: 'last', name: 'Last months', set: { bal: 1500, months: 9, rate: 16, funding: 5, loss: 2, cut: 2, upfront: 200, orig: 48, comprate: 0.5, commission: 0 },
@@ -380,7 +382,7 @@ footer a { color: var(--accent); }
     n.addEventListener('input', function () { if (n.value !== '') r.value = n.value; });
   });
 
-  // ---- Model (unchanged from v1.0)
+  // ---- Model (v1.2: max cut nets off the fee waiver; group view charges the credit decision to stayers too)
   var eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   function money(x) { var v = Math.round(x); return eur.format(v === 0 ? 0 : v); }
   function val(id) { var v = parseFloat(document.getElementById(id).value); return isFinite(v) ? v : 0; }
@@ -420,21 +422,21 @@ footer a { color: var(--accent); }
     }
     var letGo = newMargin - refundAmt + comp;
     var breakEven = keepBefore - p.decision - letGo;
-    var maxCut = null;
-    if (breakEven > 0) {
+    var maxCut = null, room = breakEven - p.waiver;
+    if (room > 0) {
       var lo = 0, hi = r;
-      if ((marginNoOffer - pvMargin(p.bal, p.months, 0, -f, d, 0)) <= breakEven) { maxCut = r; }
+      if ((marginNoOffer - pvMargin(p.bal, p.months, 0, -f, d, 0)) <= room) { maxCut = r; }
       else {
         for (var k = 0; k < 50; k++) {
           var mid = (lo + hi) / 2;
           var c = marginNoOffer - pvMargin(p.bal, p.months, r - mid, r - mid - f, d, 0);
-          if (c > breakEven) hi = mid; else lo = mid;
+          if (c > room) hi = mid; else lo = mid;
         }
         maxCut = lo;
       }
     }
     var s = p.stay / 100, a = p.accept / 100;
-    var perCustomer = (1 - s) * a * (keep - letGo) - s * offerCost;
+    var perCustomer = (1 - s) * a * (keep - letGo) - s * (offerCost + p.decision);
     return { marginNoOffer: marginNoOffer, lossAmt: lossAmt, newMargin: newMargin, refundAmt: refundAmt, comp: comp,
       keepBefore: keepBefore, keep: keep, letGo: letGo, offerCost: offerCost, breakEven: breakEven, maxCut: maxCut, perCustomer: perCustomer };
   }
@@ -493,7 +495,11 @@ footer a { color: var(--accent); }
     var o = compute(p);
     var gap = o.keep - o.letGo;
     var label, big, sub;
-    if (gap >= 0) {
+    if (Math.abs(gap) < p.minact) {
+      label = 'Too close to call';
+      big = (gap >= 0 ? 'Keeping' : 'Letting go') + ' wins by only ' + money(Math.abs(gap));
+      sub = 'Less than the ' + money(p.minact) + ' you set as worth acting on. Not worth a campaign: end the contract, keep the relationship and invite them back.';
+    } else if (gap >= 0) {
       label = 'Keep the customer';
       big = 'Keeping wins by ' + money(gap);
       sub = 'This offer costs ' + money(o.offerCost) + '. You could offer up to ' + money(Math.max(o.breakEven, 0)) + ' and still come out ahead.';
@@ -520,7 +526,7 @@ footer a { color: var(--accent); }
     var pill = document.getElementById('p-port');
     if (o.perCustomer >= 0) { pill.className = 'pill good'; pill.textContent = 'The offer pays across the group'; }
     else { pill.className = 'pill bad'; pill.textContent = 'The offer loses money across the group'; }
-    document.getElementById('n-port').textContent = p.stay + '% would have stayed anyway, and each of them takes the ' + money(o.offerCost) + ' offer. Only ' + p.accept + '% of real leavers accept.';
+    document.getElementById('n-port').textContent = p.stay + '% would have stayed anyway, and each of them takes the ' + money(o.offerCost) + ' offer' + (p.decision > 0 ? ' and costs a ' + money(p.decision) + ' credit decision' : '') + '. Only ' + p.accept + '% of real leavers accept.';
     var pnl = [];
     if (p.commission > 0) pnl.push(money(p.commission) + ' of unearned commission is written off at payoff');
     if (o.refundAmt > 0) pnl.push(money(o.refundAmt) + ' of upfront fees goes back to the customer');

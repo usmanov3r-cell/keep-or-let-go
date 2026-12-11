@@ -24,4 +24,8 @@ The companion framework is in [Early_Repayment_Signal_or_Event.pdf](Early_Repaym
 
 One HTML file with plain JavaScript. No data leaves the browser.
 
-R · Contract lifecycle and retention · v1.1, November 2026
+## Changes
+
+- **v1.2, December 2026:** a "too close to call" verdict when the gap is below a level you set (default €50); the largest rate cut that still pays now leaves room for a fee waiver; the group view now charges the credit decision to customers who would have stayed anyway; the car-loan case renamed so it is not read as the framework's example.
+
+R · Contract lifecycle and retention · v1.2, December 2026
